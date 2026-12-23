@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>二手書店：六步學會</title>
+<meta name="claude:search" content="分六步的二手書買賣教學網站：購物車、雜湊、反轉索引、SQL與關聯分析、二分搜尋、推薦代理。附越南文與拼音。">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--fg:#1d2230;--mute:#5d6578;--ac:#3550c8;--on:#fff;--hi:#ffe08a;--line:#d9deea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--card:#1c202b;--fg:#eceef5;--mute:#a3aabd;--ac:#93a7ff;--on:#111;--hi:#66500e;--line:#333a4c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141b;--card:#1c202b;--fg:#eceef5;--mute:#a3aabd;--ac:#93a7ff;--on:#111;--hi:#66500e;--line:#333a4c;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:680px;margin:auto;padding:14px}
+h1{margin:0;font-size:1.4rem}h2{margin:0;color:var(--ac);font-size:1.15rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+button,input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:3px;max-width:100%}
+button.go,button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:4px 0;gap:8px}
+.box{border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:4px;display:inline-block}
+.hi{background:var(--hi)}.dim{opacity:.35}
+.vi,.py{color:var(--mute);font-size:.88rem}
+.novi .vi,.novi .py{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>📚 二手書店</h1>
+<button id="tg">顯示／隱藏拼音與越南文</button>
+<div id="nav"></div>
+<div class="card"><h2 id="title"></h2><div class="vi" id="guide"></div></div>
+<div class="card" id="app"></div>
+<div class="card"><b>🎤 報告時這樣說</b><div id="zh"></div><div class="py" id="py"></div><div class="vi" id="vn"></div></div>
+<button id="prev">← 上一步</button><button id="next" class="go">下一步 →</button>
+</main>
+<script>
+const B=[[101,"Python 程式設計入門","程式",250,3],[106,"C 語言程式設計","程式",200,2],[111,"資料結構","資料",320,1],[203,"資料庫系統概論","資料",380,2],[207,"演算法圖解","程式",300,4],[304,"離散數學","數學",180,2],[309,"線性代數","數學",220,3]].map(([id,t,c,p,q])=>({id,t,c,p,q}));
+const O=[[101,207],[101,207,111],[106,304],[111,203],[101,106],[111,207],[304,309]];
+const $=i=>document.getElementById(i),by=i=>B.find(b=>b.id===i),sorted=()=>[...B].sort((a,b)=>a.p-b.p);
+const box=(x,c="")=>`<span class="box ${c}">${x}</span>`;
+let cart=[],step=0;
+const S=[
+{n:"購買",t:"1. 商品與購物車",g:"Bấm 加入 để bỏ sách vào giỏ, rồi bấm 結帳 để thanh toán. Đơn mới sẽ được dùng để phân tích ở bước 4.",
+zh:"使用者可以把書放進購物車，再結帳。",py:"Shǐyòngzhě kěyǐ bǎ shū fàngjìn gòuwùchē, zài jiézhàng.",vn:"Người dùng bỏ sách vào giỏ rồi thanh toán.",
+draw(){const sum=cart.reduce((s,i)=>s+by(i).p,0);
+return B.map(b=>`<div class="row"><span>${b.t}<br><small>$${b.p}・庫存 ${b.q}</small></span><button data-add="${b.id}" ${b.q?"":"disabled"}>${b.q?"加入":"售完"}</button></div>`).join("")+
+`<p><b>🛒 購物車：</b>${cart.map(i=>box(by(i).t)).join("")||"空的"}<br>總金額：$${sum}</p><button class="go" id="pay">結帳</button><div id="msg"></div>`}},
+{n:"雜湊",t:"2. 第14章 雜湊檔案",g:"Vị trí = mã sách mod 5. Chọn một mã: ngăn được tô màu. Nhiều mã cùng ngăn là va chạm, xử lý bằng nối chuỗi.",
+zh:"雜湊函數決定書的位置，碰撞時用鏈結法處理。",py:"Zácòu hánshù juédìng shū de wèizhì, pèngzhuàng shí yòng liànjié fǎ chǔlǐ.",vn:"Hàm băm quyết định vị trí sách, va chạm thì nối chuỗi.",
+draw(k=111){return "<p>選一個書號：</p>"+B.map(b=>`<button data-arg="${b.id}" class="${b.id===k?"on":""}">${b.id}</button>`).join("")+
+`<p>${k} mod 5 = <b>${k%5}</b></p>`+[0,1,2,3,4].map(n=>`<div class="row"><span>桶 ${n}</span><span>${B.filter(b=>b.id%5===n).map(b=>box(b.id,b.id===k?"hi":"")).join("→")||"空"}</span></div>`).join("")+`<p>找到：${by(k).t}</p>`}},
+{n:"索引",t:"3. 反轉索引 × Web Retrieval",g:"Bấm một từ khóa. Chỉ mục cho biết ngay sách nào chứa từ đó, giống cách máy tìm kiếm tìm trang web.",
+zh:"反轉索引讓我們用關鍵字快速找到書。",py:"Fǎnzhuǎn suǒyǐn ràng wǒmen yòng guānjiànzì kuàisù zhǎodào shū.",vn:"Chỉ mục đảo ngược giúp tìm sách nhanh bằng từ khóa.",
+draw(w="程式"){const W=["程式","資料","數學","演算法"],ids=x=>B.filter(b=>b.t.includes(x)).map(b=>b.id);
+return W.map(x=>`<div class="row"><button data-arg="${x}" class="${x===w?"on":""}">${x}</button><span>→ [${ids(x)}]</span></div>`).join("")+"<p><b>搜尋結果</b></p>"+ids(w).map(i=>box(by(i).t)).join("")}},
+{n:"資料庫",t:"4. 第15章 資料庫 × Data Mining",g:"Chọn giá tối đa để lọc kiểu SQL (mô phỏng). Bên dưới: trong các đơn có sách Python, sách nào hay được mua cùng.",
+zh:"先用 SQL 篩選資料，再分析哪些書常一起被購買。",py:"Xiān yòng SQL shāixuǎn zīliào, zài fēnxī nǎxiē shū cháng yìqǐ bèi gòumǎi.",vn:"Trước tiên lọc bằng SQL, rồi phân tích sách nào hay được mua cùng.",
+draw(m=300){const has=O.filter(o=>o.includes(101)),n={};has.forEach(o=>new Set(o).forEach(x=>{if(x!==101)n[x]=(n[x]||0)+1}));
+return [200,300,400].map(x=>`<button data-arg="${x}" class="${x===m?"on":""}">≤ $${x}</button>`).join("")+
+`<p><code>SELECT * FROM books WHERE price &lt;= ${m} ORDER BY price;</code></p>`+sorted().filter(b=>b.p<=m).map(b=>`<div class="row"><span>${b.t}</span><span>$${b.p}</span></div>`).join("")+
+"<p><b>買 Python 的人也買了（信賴度）</b></p>"+Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([i,c])=>`<div class="row"><span>${by(+i).t}</span><span>${c}/${has.length} = ${Math.round(c/has.length*100)}%</span></div>`).join("")}},
+{n:"二分",t:"5. 第8、9章 二分搜尋與 Big-O",g:"Chọn giá cần tìm. Mỗi dòng là một bước: ô tô màu là số ở giữa, ô mờ là phần đã loại.",
+zh:"二分搜尋每次排除一半，時間複雜度是 O(log n)。",py:"Èrfēn sōuxún měi cì páichú yíbàn, shíjiān fùzádù shì O(log n).",vn:"Tìm nhị phân mỗi lần loại một nửa, độ phức tạp O(log n).",
+draw(t=320){const a=sorted();let l=0,r=a.length-1,h="",s=0;
+while(l<=r){const m=(l+r)>>1;h+=`<p>第 ${++s} 步<br>`+a.map((b,i)=>box(b.p,i===m?"hi":i<l||i>r?"dim":"")).join("")+"</p>";if(a[m].p===t)break;a[m].p<t?l=m+1:r=m-1}
+return a.map(b=>`<button data-arg="${b.p}" class="${b.p===t?"on":""}">$${b.p}</button>`).join("")+h+`<p>二分搜尋：<b>${s}</b> 步　循序搜尋：<b>${a.findIndex(b=>b.p===t)+1}</b> 步</p>`}},
+{n:"AI",t:"6. 第20章 購書代理人",g:"Chọn thể loại. Trợ lý xét mọi cuốn (không gian tìm kiếm), loại cuốn không hợp, ngân sách 350, rồi chọn cuốn rẻ nhất. Đây là luật lọc, không phải học máy.",
+zh:"代理人依照類別和預算，推薦最便宜的書。",py:"Dàilǐrén yīzhào lèibié hé yùsuàn, tuījiàn zuì piányi de shū.",vn:"Trợ lý gợi ý cuốn rẻ nhất theo thể loại và ngân sách.",
+draw(c="程式"){const ok=sorted().filter(b=>b.c===c&&b.p<=350&&b.q>0);
+return ["程式","資料","數學"].map(x=>`<button data-arg="${x}" class="${x===c?"on":""}">${x}</button>`).join("")+"<p>預算 $350</p>"+
+B.map(b=>box(b.t,ok[0]===b?"hi":ok.includes(b)?"":"dim")).join("")+`<p>推薦：<b>${ok[0]?ok[0].t+" $"+ok[0].p:"沒有合適的書"}</b></p>`}}];
+
+function show(arg){const s=S[step];
+$("nav").innerHTML=S.map((x,i)=>`<button data-go="${i}" class="${i===step?"on":""}">${i+1} ${x.n}</button>`).join("");
+$("title").textContent=s.t;$("guide").textContent=s.g;$("zh").textContent=s.zh;$("py").textContent=s.py;$("vn").textContent=s.vn;
+$("app").innerHTML=s.draw(arg);$("prev").disabled=!step;$("next").disabled=step===S.length-1}
+document.querySelector("main").onclick=e=>{const el=e.target.closest("button");if(!el)return;const d=el.dataset;
+if(el.id==="tg")document.body.classList.toggle("novi");
+else if(d.go){step=+d.go;show()}
+else if(el.id==="next"){step++;show()}
+else if(el.id==="prev"){step--;show()}
+else if(d.add){const b=by(+d.add);if(b.q){b.q--;cart.push(b.id);show()}}
+else if(el.id==="pay"){const ok=cart.length;if(ok)O.push(cart);cart=[];show();$("msg").textContent=ok?"✅ 結帳成功！":"購物車是空的"}
+else if(d.arg){show(isNaN(d.arg)?d.arg:+d.arg)}};
+show();
+</script>
+</body>
+</html>
